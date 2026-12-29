@@ -1,0 +1,71 @@
+plugins {
+    id 'com.google.gms.google-services' version '4.4.4' apply false
+    id 'com.android.application' version '8.9.2'
+    id 'org.jetbrains.kotlin.android' version '2.1.20'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.1.20'
+}
+android {
+    namespace 'com.safestep.routes'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.safestep.routes'
+        minSdk 26
+        targetSdk 35
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        versionCode 1
+        versionName '0.1'
+    }
+    testOptions.unitTests.includeAndroidResources = true
+    buildFeatures { compose true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+dependencies {
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation platform('androidx.compose:compose-bom:2025.04.01')
+    implementation 'androidx.compose.material3:material3'
+    implementation 'org.osmdroid:osmdroid-android:6.1.20'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation('org.robolectric:robolectric:4.14.1') {
+        exclude group: 'org.robolectric', module: 'nativeruntime-dist-compat'
+    }
+    testImplementation platform('androidx.compose:compose-bom:2025.04.01')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4'
+    implementation platform('com.google.firebase:firebase-bom:34.7.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    testImplementation 'org.json:json:20250517'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+}
+
+// Keep the existing emulator's debug signature when a local key is configured.
+def localConfig = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.isFile()) localFile.withInputStream { localConfig.load(it) }
+def debugKey = localConfig.getProperty('safestep.debugKeystore')
+if (debugKey) android.signingConfigs.debug.storeFile = rootProject.file(debugKey)
+
+// Yerel yapılandırma yoksa harita ve hava durumu çalışmaya devam eder.
+if (file('google-services.json').isFile() || !fileTree('src').matching { include '**/google-services.json' }.isEmpty()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
+// Navigasyon testlerinde Android kaynaklarını JVM üzerinde çalıştır.
+tasks.withType(Test).configureEach {
+    maxHeapSize = '2g'
+    // Conscrypt normalizes Windows to wındows with a Turkish JVM locale.
+    systemProperty 'user.language', 'en'
+    systemProperty 'user.country', 'US'
+    systemProperty 'robolectric.usePreinstrumentedJars', 'false'
+    systemProperty 'robolectric.graphicsMode', 'LEGACY'
+    systemProperty 'robolectric.sqliteMode', 'LEGACY'
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+}

@@ -1,0 +1,8 @@
+<resources>
+    <style name="SafeStepLaunch" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowBackground">#102749</item>
+        <item name="android:windowSplashScreenBackground">#102749</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/safestep</item>
+    </style>
+</resources>

@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.email == request.auth.token.email;
+    }
+
+    match /hazards/{id} {
+      function owner() {
+        return signedIn() && resource.data.owner == request.auth.uid;
+      }
+      function validText() {
+        let text = request.resource.data.description;
+        return text is string && text.size() <= 200 && text.matches('(?s).*\\S.*');
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && validText()
+        && request.resource.data.keys().hasOnly(['owner','description','latitude','longitude','createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.latitude is number
+        && request.resource.data.latitude >= -90 && request.resource.data.latitude <= 90
+        && request.resource.data.longitude is number
+        && request.resource.data.longitude >= -180 && request.resource.data.longitude <= 180;
+      // Konum, bildiren kişi ve oluşturulma zamanı sabit kalır.
+      allow update: if owner() && validText()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['description']);
+      allow delete: if owner();
+    }
+  }
+}
